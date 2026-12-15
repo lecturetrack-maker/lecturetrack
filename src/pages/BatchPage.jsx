@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowLeft, Share2, Download, Clock, CheckCircle2, Hourglass, Trash2, Pencil, MapPin } from "lucide-react";
+import { ArrowLeft, Share2, Download, Clock, CheckCircle2, Hourglass, Trash2, Pencil, MapPin, Plus } from "lucide-react";
 import CircularProgress from "../components/CircularProgress";
 import BatchHistorySection from "../components/BatchHistorySection";
 import BatchChapterCard from "../components/BatchChapterCard";
@@ -8,7 +8,7 @@ import { shareBatchImage } from "../lib/shareImages";
 
 // Accepts `completed` + `onToggleCompleted` and renders a "Mark Completed" button
 // beside "Delete This Entire Batch" — both buttons are equal size (flex:1 in a row)
-export default function BatchPage({batchCode,color,chapters,masterChapters,onBack,onDeleteChapter,onEditChapter,onOpenChapter,onDeleteBatch,completed,onToggleCompleted,onEditBatch,onToggleChapterCompleted}) {
+export default function BatchPage({batchCode,color,chapters,masterChapters,onBack,onDeleteChapter,onEditChapter,onOpenChapter,onDeleteBatch,completed,onToggleCompleted,onEditBatch,onToggleChapterCompleted,onAddChapter}) {
   const total=chapters.reduce((s,c)=>s+c.totalHours,0);
   const done=chapters.reduce((s,c)=>s+c.completedHours,0);
   const remaining=batchTotals(chapters).remaining;
@@ -83,6 +83,12 @@ export default function BatchPage({batchCode,color,chapters,masterChapters,onBac
               onToggleChapterCompleted={onToggleChapterCompleted?()=>onToggleChapterCompleted(c.id):undefined}/>
           );
         })}
+        {onAddChapter&&(
+          <button onClick={onAddChapter}
+            style={{width:"100%",padding:"14px",background:"#eef2ff",color:"#4f46e5",border:"2px dashed #a5b4fc",borderRadius:16,fontSize:14,fontWeight:800,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginBottom:12}}>
+            <Plus size={17}/> Add Chapter to {batchCode}
+          </button>
+        )}
         <div style={{display:"flex",gap:10,marginTop:8}}>
           <button onClick={onToggleCompleted}
             style={{flex:1,padding:"14px",background:completed?"#f1f5f9":"#fff",color:completed?"#475569":"#10b981",border:`2px solid ${completed?"#e2e8f0":"#bbf7d0"}`,borderRadius:16,fontSize:14,fontWeight:800,cursor:"pointer",fontFamily:"inherit",boxShadow:completed?"none":"0 2px 8px rgba(16,185,129,.1)",display:"flex",alignItems:"center",justifyContent:"center",gap:8,textAlign:"center"}}>
