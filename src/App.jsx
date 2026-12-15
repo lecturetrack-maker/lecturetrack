@@ -6,7 +6,7 @@ import { BATCH_COLORS, WHATS_NEW_ID } from "./lib/constants";
 import { uid, toRow, fromRow, trFromRow, trToRow, roundToMinute, fmtHours } from "./lib/helpers";
 import { plFromRow, plToRow } from "./lib/planner";
 
-import SplashScreen from "./components/SplashScreen";
+import SplashScreen, { splashDuration } from "./components/SplashScreen";
 import CongratsScreen from "./components/CongratsScreen";
 import Modal from "./components/Modal";
 import BottomNav from "./components/BottomNav";
@@ -118,7 +118,7 @@ export default function App() {
   const goBackFromBatch=useCallback(()=>{ window.history.back(); },[]);
   const goBackFromTravel=useCallback(()=>{ window.history.back(); },[]);
 
-  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),4200);return()=>clearTimeout(t);},[]);
+  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),splashDuration());return()=>clearTimeout(t);},[]);
 
   useEffect(()=>{
     if(!profile) return;
