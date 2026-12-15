@@ -11,6 +11,7 @@ import CongratsScreen from "./components/CongratsScreen";
 import Modal from "./components/Modal";
 import BottomNav from "./components/BottomNav";
 import BatchFormModal from "./components/BatchFormModal";
+import AddChaptersModal from "./components/AddChaptersModal";
 import AddChapterMasterModal from "./components/AddChapterMasterModal";
 import ChapterMasterModal from "./components/ChapterMasterModal";
 import WhatsNewModal from "./components/WhatsNewModal";
@@ -51,6 +52,7 @@ export default function App() {
   const [tab,setTab]=useState("home");
   const [addBatchOpen,setAddBatchOpen]=useState(false);
   const [editBatchOpen,setEditBatchOpen]=useState(false);
+  const [addChapterOpen,setAddChapterOpen]=useState(false);
   const [addMasterOpen,setAddMasterOpen]=useState(false);
   const [editMaster,setEditMaster]=useState(null);
   const [editChapter,setEditChapter]=useState(null);
@@ -116,7 +118,7 @@ export default function App() {
   const goBackFromBatch=useCallback(()=>{ window.history.back(); },[]);
   const goBackFromTravel=useCallback(()=>{ window.history.back(); },[]);
 
-  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),2200);return()=>clearTimeout(t);},[]);
+  useEffect(()=>{const t=setTimeout(()=>setSplashDone(true),4200);return()=>clearTimeout(t);},[]);
 
   useEffect(()=>{
     if(!profile) return;
@@ -356,6 +358,36 @@ export default function App() {
     setAddBatchOpen(false);
   };
 
+  // Add one or more chapters to an EXISTING batch (centre, teacher and category are inherited from the batch).
+  // If a save fails, that chapter is removed again from the screen so the app never shows data that was not saved.
+  const addChaptersToBatch=async(batchCode,rows)=>{
+    const inBatch=chapters.filter(c=>c.batchCode===batchCode);
+    const teacher=inBatch.find(c=>c.batchTeacher)?.batchTeacher||null;
+    const category=inBatch.find(c=>c.batchCategory)?.batchCategory||null;
+    const centre=inBatch.find(c=>c.batchCentre)?.batchCentre||null;
+    const newChapters=rows.map(row=>{
+      const master=masterChapters.find(mc=>mc.name.toLowerCase()===row.name.trim().toLowerCase());
+      const topics=master?master.topics.map(t=>({...t,id:uid(),done:false})):[];
+      return {id:uid(),name:row.name.trim(),batchCode,totalHours:parseFloat(row.hours),completedHours:0,extraHours:0,topics,notes:"",lastCompletedTopic:null,hourLogs:[],batchTeacher:teacher,batchCategory:category,batchCentre:centre,createdAt:new Date().toISOString()};
+    });
+    setChapters(prev=>[...prev,...newChapters]);
+    setSyncStatus("saving");
+    const failed=[];
+    for(const nc of newChapters){
+      const {error}=await supabase.from("chapters").insert(toRow(profile.code,nc));
+      if(error){ console.error("add chapter failed:",error.message); failed.push(nc.id); }
+    }
+    if(failed.length>0){
+      setChapters(prev=>prev.filter(c=>!failed.includes(c.id)));
+      setSyncStatus("error");
+      alert(`${failed.length} chapter${failed.length===1?"":"s"} could not be saved. Please check your internet connection and try again.`);
+    } else {
+      setSyncStatus("saved");
+      setAddChapterOpen(false);
+    }
+    setTimeout(()=>setSyncStatus(null),2500);
+  };
+
   const deleteChapter=async(id)=>{
     if(!window.confirm("Delete this chapter?")) return;
     setChapters(prev=>prev.filter(c=>c.id!==id));
@@ -485,7 +517,7 @@ export default function App() {
   const batches=useMemo(()=>[...new Set(batchChapters.map(c=>c.batchCode))].sort(),[batchChapters]);
   const getBatchColor=useCallback(b=>BATCH_COLORS[batches.indexOf(b)%BATCH_COLORS.length],[batches]);
 
-  if(!splashDone) return <><style>{STYLE}</style><SplashScreen/></>;
+  if(!splashDone) return <><style>{STYLE}</style><SplashScreen onSkip={()=>setSplashDone(true)}/></>;
   if(!profile) return <><style>{STYLE}</style><Onboarding onDone={p=>setProfile(p)}/></>;
   if(showCongrats){
     const td=batchChapters.reduce((s,c)=>s+c.completedHours,0);
@@ -510,7 +542,12 @@ export default function App() {
         completed={completedBatches.includes(batchView)}
         onToggleCompleted={()=>toggleBatchCompleted(batchView)}
         onToggleChapterCompleted={toggleChapterCompleted}
-        onEditBatch={()=>setEditBatchOpen(true)}/>
+        onEditBatch={()=>setEditBatchOpen(true)} onAddChapter={()=>setAddChapterOpen(true)}/>
+      {addChapterOpen&&(
+        <AddChaptersModal batchCode={batchView} existingNames={bChs.map(c=>c.name)}
+          onSave={rows=>addChaptersToBatch(batchView,rows)} onClose={()=>setAddChapterOpen(false)}
+          subject={profile.subject} masterChapters={masterChapters}/>
+      )}
       {editBatchOpen&&(
         <BatchFormModal initial={{batchCode:batchView,teacherName:bChs.find(c=>c.batchTeacher)?.batchTeacher||"",batchCentre:bChs.find(c=>c.batchCentre)?.batchCentre||"",batchCategory:bChs.find(c=>c.batchCategory)?.batchCategory||"",chapters:bChs.map(c=>({id:c.id,name:c.name,totalHours:c.totalHours,completedHours:c.completedHours}))}}
           onSave={editBatch} onClose={()=>setEditBatchOpen(false)} subject={profile.subject} masterChapters={masterChapters} existingCentres={existingCentres}/>
